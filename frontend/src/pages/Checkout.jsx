@@ -6,6 +6,9 @@ import {
     LoadingSpinner,
     AccountInactiveBanner
 } from "../components";
+import PayPalButton from "../components/PayPalButton";
+
+const PAYPAL_ENABLED = !!import.meta.env.VITE_PAYPAL_CLIENT_ID;
 import {
     Package,
     Truck,
@@ -691,6 +694,27 @@ const CheckoutContent = () => {
                                         </div>
                                         <Globe size={20} className="text-blue-600" />
                                     </label>
+
+                                    {/* PayPal Option - only shown when configured */}
+                                    {PAYPAL_ENABLED && (
+                                        <label className={`flex items-center p-4 border-2 rounded-lg cursor-pointer transition-all ${paymentMethod === 'paypal' ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}>
+                                            <input
+                                                type="radio"
+                                                name="paymentMethod"
+                                                value="paypal"
+                                                checked={paymentMethod === 'paypal'}
+                                                onChange={() => setPaymentMethod('paypal')}
+                                                className="w-4 h-4 text-blue-600"
+                                            />
+                                            <div className="ml-3 flex-1">
+                                                <span className="font-medium">PayPal</span>
+                                                <p className="text-sm text-gray-600 mt-1">
+                                                    Pay securely with your PayPal account or card.
+                                                </p>
+                                            </div>
+                                            <span className="font-bold italic"><span className="text-[#003087]">Pay</span><span className="text-[#009cde]">Pal</span></span>
+                                        </label>
+                                    )}
                                 </div>
 
                                 {/* Bank Transfer Details - Show when selected */}
@@ -785,30 +809,40 @@ const CheckoutContent = () => {
                                         </div>
                                     </div>
 
-                                    {/* Action Button - Single button that handles both payment methods */}
-                                    <button
-                                        onClick={() => {
-                                            if (paymentMethod === 'stripe') {
-                                                handleOneClickPayment();
-                                            } else if (paymentMethod === 'bank') {
-                                                handleBankTransfer();
-                                            }
-                                        }}
-                                        disabled={processing}
-                                        className="w-full bg-primary text-white hover:bg-primary/90 py-3 rounded-lg font-semibold transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-                                    >
-                                        {processing ? (
-                                            <>
-                                                <Loader size={18} className="animate-spin" />
-                                                Processing...
-                                            </>
-                                        ) : (
-                                            <>
-                                                {paymentMethod === 'stripe' ? <CreditCard size={18} /> : <Banknote size={18} />}
-                                                {paymentMethod === 'stripe' ? `Pay ${formatCurrency(calculateTotal())}` : 'Confirm Bank Transfer'}
-                                            </>
-                                        )}
-                                    </button>
+                                    {/* Action Button - handles stripe / bank / paypal */}
+                                    {paymentMethod === 'paypal' ? (
+                                        <PayPalButton
+                                            auctionId={auctionId}
+                                            onSuccess={() => {
+                                                setPaymentCompleted(true);
+                                                setTimeout(() => window.location.reload(), 1200);
+                                            }}
+                                        />
+                                    ) : (
+                                        <button
+                                            onClick={() => {
+                                                if (paymentMethod === 'stripe') {
+                                                    handleOneClickPayment();
+                                                } else if (paymentMethod === 'bank') {
+                                                    handleBankTransfer();
+                                                }
+                                            }}
+                                            disabled={processing}
+                                            className="w-full bg-primary text-white hover:bg-primary/90 py-3 rounded-lg font-semibold transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                                        >
+                                            {processing ? (
+                                                <>
+                                                    <Loader size={18} className="animate-spin" />
+                                                    Processing...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    {paymentMethod === 'stripe' ? <CreditCard size={18} /> : <Banknote size={18} />}
+                                                    {paymentMethod === 'stripe' ? `Pay ${formatCurrency(calculateTotal())}` : 'Confirm Bank Transfer'}
+                                                </>
+                                            )}
+                                        </button>
+                                    )}
 
                                     {/* Payment Info */}
                                     <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
