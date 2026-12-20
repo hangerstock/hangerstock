@@ -813,6 +813,7 @@ const CheckoutContent = () => {
                                     {paymentMethod === 'paypal' ? (
                                         <PayPalButton
                                             auctionId={auctionId}
+                                            shipping={selectedShipping !== null ? shippingOptions[selectedShipping] : null}
                                             onSuccess={() => {
                                                 setPaymentCompleted(true);
                                                 setTimeout(() => window.location.reload(), 1200);

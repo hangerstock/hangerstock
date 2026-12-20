@@ -21,9 +21,19 @@ function loadPayPalSdk() {
 
 // Renders PayPal Smart Buttons that create + capture an order on the backend.
 // Only renders when VITE_PAYPAL_CLIENT_ID is configured (otherwise returns null).
-export default function PayPalButton({ auctionId, onSuccess }) {
+// `shipping` is the selected Shippo rate on Checkout ({ rateId, amount, ... }) or null.
+export default function PayPalButton({ auctionId, shipping, onSuccess }) {
   const containerRef = useRef(null);
   const [error, setError] = useState(null);
+  // Keep the latest shipping choice without re-rendering the PayPal buttons
+  const shippingRef = useRef(shipping);
+  shippingRef.current = shipping;
+  const shippingPayload = () => {
+    const rate = shippingRef.current;
+    return rate
+      ? { shippingAmount: rate.amount || 0, rateId: rate.rateId, rateDetails: rate }
+      : {};
+  };
 
   useEffect(() => {
     if (!PAYPAL_CLIENT_ID || !auctionId) return;
@@ -37,7 +47,10 @@ export default function PayPalButton({ auctionId, onSuccess }) {
         buttons = paypal.Buttons({
           style: { layout: "vertical", color: "gold", shape: "pill", label: "paypal" },
           createOrder: async () => {
-            const { data } = await axiosInstance.post("/api/v1/paypal/create-order", { auctionId });
+            const { data } = await axiosInstance.post("/api/v1/paypal/create-order", {
+              auctionId,
+              ...shippingPayload(),
+            });
             if (!data?.orderID) throw new Error(data?.message || "Could not start PayPal checkout");
             return data.orderID;
           },
@@ -46,6 +59,7 @@ export default function PayPalButton({ auctionId, onSuccess }) {
               const res = await axiosInstance.post("/api/v1/paypal/capture-order", {
                 orderID: data.orderID,
                 auctionId,
+                ...shippingPayload(),
               });
               if (res.data?.success) {
                 toast.success("Payment successful via PayPal!");

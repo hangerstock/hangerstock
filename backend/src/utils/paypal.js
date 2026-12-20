@@ -51,9 +51,19 @@ export async function createPayPalOrder({ amount, description, customId }) {
 export async function capturePayPalOrder(orderId) {
   const token = await getPayPalAccessToken();
   const { data } = await axios.post(
-    `${paypalBase()}/v2/checkout/orders/${orderId}/capture`,
+    `${paypalBase()}/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`,
     {},
     { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, timeout: 20000 },
   );
   return data; // { status: 'COMPLETED', purchase_units: [...] }
+}
+
+// Look up an order (used to verify amount/custom_id before capturing)
+export async function getPayPalOrder(orderId) {
+  const token = await getPayPalAccessToken();
+  const { data } = await axios.get(
+    `${paypalBase()}/v2/checkout/orders/${encodeURIComponent(orderId)}`,
+    { headers: { Authorization: `Bearer ${token}` }, timeout: 20000 },
+  );
+  return data;
 }
